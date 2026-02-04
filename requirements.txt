@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pymongo
+python-jose
+#passlib[bcrypt]
+opencv-python
+numpy
+onnxruntime
+insightface
+mediapipe
+pyjwt
