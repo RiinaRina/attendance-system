@@ -8,7 +8,7 @@ from app.utils.auth_guard import get_current_user
 from app.services.attendance_service import summary_by_student
 from io import BytesIO
 
-router = APIRouter(prefix="/export", tags=["Export"])
+router = APIRouter()
 
 @router.get("/attendance")
 def export_attendance(
@@ -50,14 +50,16 @@ def export_attendance(
         ])
 
     output.seek(0)
+    csv_content = output.getvalue().encode("utf-8")
 
     return StreamingResponse(
-        output,
+        io.BytesIO(csv_content),
         media_type="text/csv",
         headers={
             "Content-Disposition": f"attachment; filename=attendance_{class_code}.csv"
         }
     )
+
 
 @router.get("/summary/{class_code}")
 def attendance_summary(

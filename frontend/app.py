@@ -66,18 +66,3 @@ else:
 
     st.info("👉 Chọn chức năng ở menu bên trái")
 
-    # ---------- ROLE ROUTING ----------
-    #if st.session_state.role == "admin":
-    #    from pages import admin
-    #    admin.run(st, st.session_state.token)
-
-    #elif st.session_state.role == "lecturer":
-    #    from pages import lecturer
-    #    lecturer.run(st, st.session_state.token)
-
-    #elif st.session_state.role == "student":
-    #    from pages import student
-    #    student.run(st)
-
-    #else:
-    #    st.error("Role không hợp lệ")

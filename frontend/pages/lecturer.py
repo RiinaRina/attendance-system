@@ -22,148 +22,139 @@ if role != "lecturer":
     st.error("❌ Bạn không có quyền truy cập")
     st.stop()
 
-# ================== REGISTER FACE ==================
-st.header("📸 Ghi khuôn mặt sinh viên")
+# ================== TABS ==================
+tab1, tab2, tab3 = st.tabs([
+    "📸 Ghi khuôn mặt",
+    "📋 Xem điểm danh",
+    "📊 Thống kê chuyên cần"
+])
 
-student_id = st.text_input("MSSV sinh viên")
-image = st.camera_input("Chụp khuôn mặt")
+# ======================================================
+# TAB 1: REGISTER FACE
+# ======================================================
+with tab1:
+    st.markdown("<div class='box'>", unsafe_allow_html=True)
 
-if st.button("Ghi khuôn mặt"):
-    if not student_id:
-        st.warning("Vui lòng nhập MSSV")
-    elif not image:
-        st.warning("Vui lòng chụp ảnh")
-    else:
-        res = register_face(token, student_id, image)
+    st.subheader("📸 Ghi khuôn mặt sinh viên")
+
+    student_id = st.text_input("MSSV sinh viên", placeholder="VD: 20225369")
+    image = st.camera_input("Chụp khuôn mặt")
+
+    if st.button("✅ Ghi khuôn mặt", use_container_width=True):
+        if not student_id:
+            st.warning("⚠️ Vui lòng nhập MSSV")
+        elif image is None:
+            st.warning("⚠️ Vui lòng chụp ảnh")
+        else:
+            res = register_face(token, student_id, image)
+
+            if res.status_code == 200:
+                st.success("🎉 Đã ghi khuôn mặt thành công!")
+            else:
+                st.error(res.text)
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+# ======================================================
+# TAB 2: VIEW + EXPORT ATTENDANCE
+# ======================================================
+with tab2:
+    st.markdown("<div class='box'>", unsafe_allow_html=True)
+
+    st.subheader("📋 Danh sách điểm danh theo lớp")
+
+    class_code = st.text_input("Mã lớp", placeholder="VD: 123456")
+
+    if st.button("📌 Xem điểm danh", use_container_width=True):
+        res = view_attendance(token, class_code)
+
         if res.status_code == 200:
-            st.success("✅ Ghi khuôn mặt thành công")
+            data = res.json()
+            if data:
+                df = pd.DataFrame(data)
+                st.dataframe(df, use_container_width=True)
+            else:
+                st.info("Chưa có dữ liệu điểm danh")
         else:
             st.error(res.text)
 
-st.divider()
+    st.divider()
 
-# ================== VIEW ATTENDANCE ==================
-st.header("📋 Xem danh sách điểm danh")
+    st.subheader("📤 Xuất dữ liệu điểm danh (CSV)")
+    
+    class_code_export = st.text_input("Mã lớp cần xuất", key="export_class")
 
-class_code_view = st.text_input("Mã lớp cần xem")
+    col1, col2 = st.columns(2)
+    with col1:
+        from_date = st.date_input("Từ ngày", value=date.today())
+    with col2:
+        to_date = st.date_input("Đến ngày", value=date.today())
 
-if st.button("Xem điểm danh"):
-    res = view_attendance(token, class_code_view)
-    if res.status_code == 200:
-        data = res.json()
-        if data:
-            st.dataframe(pd.DataFrame(data))
-        else:
-            st.info("Chưa có dữ liệu điểm danh")
-    else:
-        st.error(res.text)
-
-st.divider()
-
-# ================== EXPORT CSV ==================
-st.header("📤 Xuất dữ liệu điểm danh (CSV)")
-
-class_code_export = st.text_input("Mã lớp cần xuất", key="export_class")
-
-col1, col2 = st.columns(2)
-with col1:
-    from_date = st.date_input("Từ ngày", value=date.today())
-with col2:
-    to_date = st.date_input("Đến ngày", value=date.today())
-
-if st.button("⬇️ Xuất CSV"):
-    if not class_code_export:
-        st.warning("Vui lòng nhập mã lớp")
-    else:
+    if st.button("⬇️ Xuất file CSV", use_container_width=True):
         res = export_attendance(
             token,
             class_code_export,
             from_date.isoformat(),
             to_date.isoformat()
         )
+
         if res.status_code == 200:
             st.download_button(
-                "📥 Tải file CSV",
+                "📥 Tải xuống CSV",
                 data=res.content,
                 file_name=f"attendance_{class_code_export}.csv",
-                mime="text/csv"
+                mime="text/csv",
+                use_container_width=True
             )
         else:
             st.error("Xuất dữ liệu thất bại")
 
-st.divider()
+    st.markdown("</div>", unsafe_allow_html=True)
 
-# ================== ATTENDANCE SUMMARY ==================
-st.header("📊 Thống kê % chuyên cần theo sinh viên")
+# ======================================================
+# TAB 3: ATTENDANCE SUMMARY + CHARTS
+# ======================================================
+with tab3:
+    st.markdown("<div class='box'>", unsafe_allow_html=True)
 
-class_code_stat = st.text_input("Mã lớp cần thống kê", key="stat_class")
+    st.subheader("📊 Thống kê % chuyên cần theo sinh viên")
 
-if st.button("📈 Xem thống kê"):
-    res = get_attendance_summary(token, class_code_stat)
+    class_code_stat = st.text_input("Nhập mã lớp cần thống kê", key="stat")
 
-    if res.status_code != 200:
-        st.error("Không lấy được dữ liệu thống kê")
-        st.stop()
+    if st.button("📈 Xem thống kê", use_container_width=True):
+        res = get_attendance_summary(token, class_code_stat)
 
-    data = res.json()
-    if not data:
-        st.warning("Chưa có dữ liệu thống kê")
-        st.stop()
+        if res.status_code == 200:
+            data = res.json()
+            df = pd.DataFrame(data)
 
-    df = pd.DataFrame(data)
+            if df.empty:
+                st.info("Chưa có dữ liệu thống kê")
+            else:
+                st.dataframe(df, use_container_width=True)
 
-    # ---------- TABLE + HIGHLIGHT ----------
-    st.subheader("📋 Bảng chuyên cần sinh viên")
+                # Highlight <80%
+                def highlight(row):
+                    if row["attendance_percent"] < 80:
+                        return ["background-color: #ffcccc"] * len(row)
+                    return [""] * len(row)
 
-    def highlight(row):
-        return [
-            "background-color: #ffcccc" if row.attendance_percent < 80 else ""
-            for _ in row
-        ]
+                st.subheader("🚨 Sinh viên dưới 80% chuyên cần")
+                st.dataframe(df.style.apply(highlight, axis=1))
 
-    st.dataframe(df.style.apply(highlight, axis=1))
+                # Bar chart
+                st.subheader("📊 Biểu đồ cột % chuyên cần")
 
-    # ---------- BAR CHART ----------
-    st.subheader("📈 % chuyên cần theo sinh viên")
+                fig, ax = plt.subplots()
+                ax.bar(df["student_name"], df["attendance_percent"])
+                ax.axhline(80, linestyle="--", label="Ngưỡng 80%")
+                ax.set_ylabel("% chuyên cần")
+                plt.xticks(rotation=45)
+                ax.legend()
 
-    fig, ax = plt.subplots()
-    ax.bar(df["student_name"], df["attendance_percent"])
-    ax.axhline(80, color="red", linestyle="--", label="Ngưỡng 80%")
-    ax.set_ylabel("% chuyên cần")
-    ax.legend()
-    plt.xticks(rotation=45)
+                st.pyplot(fig)
 
-    st.pyplot(fig)
+        else:
+            st.error("Không lấy được dữ liệu thống kê")
 
-    # ---------- PIE CHART ----------
-    st.subheader("🥧 Tỷ lệ đi học / vắng")
-
-    present = df["present"].sum()
-    total = df["total_sessions"].iloc[0] * len(df)
-    absent = total - present
-
-    fig2, ax2 = plt.subplots()
-    ax2.pie(
-        [present, absent],
-        labels=["Có mặt", "Vắng"],
-        autopct="%1.1f%%",
-        colors=["#4CAF50", "#F44336"]
-    )
-    st.pyplot(fig2)
-
-    # ---------- EXPORT EXCEL ----------
-    st.subheader("📤 Xuất Excel tổng hợp")
-
-    res_excel = requests.get(
-        f"{API_URL}/export/summary/excel/{class_code_stat}",
-        headers={"Authorization": f"Bearer {token}"}
-    )
-
-    if res_excel.status_code == 200:
-        st.download_button(
-            "⬇️ Tải file Excel",
-            data=res_excel.content,
-            file_name=f"attendance_summary_{class_code_stat}.xlsx"
-        )
-    else:
-        st.error("Xuất Excel thất bại")
+    st.markdown("</div>", unsafe_allow_html=True)

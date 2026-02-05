@@ -7,7 +7,7 @@ app.include_router(auth.router, prefix="/auth")
 app.include_router(admin.router, prefix="/admin")
 app.include_router(lecturer.router, prefix="/lecturer")
 app.include_router(student.router, prefix="/student")
-app.include_router(export.router, prefix="/export", tags=["Export"])
+app.include_router(export.router, prefix="/export")
 
 @app.on_event("startup")
 def startup():

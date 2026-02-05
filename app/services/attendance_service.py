@@ -30,7 +30,7 @@ def get_attendance_for_export(class_code: str, from_date=None, to_date=None):
             date_filter["$lte"] = to_date
         query["date"] = date_filter
 
-    records = attendance_col.find(query)
+    records = attendance_col.find(query) 
     return [attendance_model(r) for r in records]
 
 
